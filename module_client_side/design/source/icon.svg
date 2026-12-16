@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="background">
+    <rect x="16" y="16" width="480" height="480" rx="80" fill="#101722" stroke="#2c3e55" stroke-width="14"/>
+    <g stroke="#1a2433" stroke-width="2">
+      <line x1="136" y1="36" x2="136" y2="476"/>
+      <line x1="256" y1="36" x2="256" y2="476"/>
+      <line x1="376" y1="36" x2="376" y2="476"/>
+      <line x1="36" y1="136" x2="476" y2="136"/>
+      <line x1="36" y1="256" x2="476" y2="256"/>
+      <line x1="36" y1="376" x2="476" y2="376"/>
+    </g>
+  </g>
+  <g id="snake">
+    <rect x="80" y="312" width="88" height="88" rx="18" fill="#169c46"/>
+    <rect x="176" y="312" width="88" height="88" rx="18" fill="#1cb854"/>
+    <rect x="176" y="212" width="88" height="88" rx="18" fill="#1cb854"/>
+    <rect x="176" y="112" width="88" height="88" rx="18" fill="#23cc5f"/>
+    <rect x="276" y="112" width="96" height="88" rx="22" fill="#2ee56e"/>
+    <circle cx="336" cy="138" r="11" fill="#0d131a"/>
+    <circle cx="336" cy="174" r="11" fill="#0d131a"/>
+    <circle cx="339" cy="135" r="4" fill="#ffffff"/>
+    <circle cx="339" cy="171" r="4" fill="#ffffff"/>
+    <path d="M372 156 L408 156 L428 140 M408 156 L428 172" stroke="#ff4757" stroke-width="10" stroke-linecap="round" fill="none"/>
+  </g>
+  <g id="food">
+    <circle cx="384" cy="356" r="42" fill="#ff4757"/>
+    <circle cx="369" cy="341" r="11" fill="#ff9aa2"/>
+    <path d="M384 314 Q396 290 416 298" stroke="#2ee56e" stroke-width="10" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Phytons Arcade Snake Icon">
+  <rect x="4" y="4" width="120" height="120" rx="20" fill="#101722" stroke="#2c3e55" stroke-width="4"/>
+  <!-- Subtle pixel grid -->
+  <g stroke="#1a2433" stroke-width="1">
+    <line x1="34" y1="12" x2="34" y2="116"/>
+    <line x1="64" y1="12" x2="64" y2="116"/>
+    <line x1="94" y1="12" x2="94" y2="116"/>
+    <line x1="12" y1="34" x2="116" y2="34"/>
+    <line x1="12" y1="64" x2="116" y2="64"/>
+    <line x1="12" y1="94" x2="116" y2="94"/>
+  </g>
+  <!-- Snake body segments (coiled S-shape) -->
+  <rect x="20" y="78" width="22" height="22" rx="5" fill="#169c46"/>
+  <rect x="44" y="78" width="22" height="22" rx="5" fill="#1cb854"/>
+  <rect x="44" y="53" width="22" height="22" rx="5" fill="#1cb854"/>
+  <rect x="44" y="28" width="22" height="22" rx="5" fill="#23cc5f"/>
+  <!-- Snake head facing East -->
+  <rect x="69" y="28" width="24" height="22" rx="6" fill="#2ee56e"/>
+  <!-- Eyes -->
+  <circle cx="84" cy="34" r="3" fill="#0d131a"/>
+  <circle cx="84" cy="44" r="3" fill="#0d131a"/>
+  <circle cx="85" cy="33" r="1" fill="#ffffff"/>
+  <circle cx="85" cy="43" r="1" fill="#ffffff"/>
+  <!-- Forked tongue -->
+  <path d="M93 39 L102 39 L107 35 M102 39 L107 43" stroke="#ff4757" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <!-- Food target orb -->
+  <circle cx="96" cy="89" r="11" fill="#ff4757"/>
+  <circle cx="92" cy="85" r="3" fill="#ff9aa2"/>
+  <path d="M96 78 Q99 72 104 74" stroke="#2ee56e" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+</svg>

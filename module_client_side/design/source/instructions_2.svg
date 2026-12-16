@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 768" width="1024" height="768">
+  <g id="viewport-bg">
+    <rect width="1024" height="768" fill="#0b1017"/>
+    <g stroke="#141d29" stroke-width="1">
+      <line x1="0" y1="128" x2="1024" y2="128"/>
+      <line x1="0" y1="256" x2="1024" y2="256"/>
+      <line x1="0" y1="384" x2="1024" y2="384"/>
+      <line x1="0" y1="512" x2="1024" y2="512"/>
+      <line x1="0" y1="640" x2="1024" y2="640"/>
+      <line x1="128" y1="0" x2="128" y2="768"/>
+      <line x1="256" y1="0" x2="256" y2="768"/>
+      <line x1="384" y1="0" x2="384" y2="768"/>
+      <line x1="512" y1="0" x2="512" y2="768"/>
+      <line x1="640" y1="0" x2="640" y2="768"/>
+      <line x1="768" y1="0" x2="768" y2="768"/>
+      <line x1="896" y1="0" x2="896" y2="768"/>
+    </g>
+  </g>
+  <g id="card-shell">
+    <rect x="212" y="64" width="600" height="640" rx="14" fill="#131b26" stroke="#2c3e55" stroke-width="3"/>
+    <rect x="212" y="64" width="600" height="8" rx="4" fill="#2ee56e"/>
+  </g>
+  <g id="header-brand" transform="translate(260, 100)">
+    <rect x="0" y="0" width="76" height="76" rx="14" fill="#0f1722" stroke="#2c3e55" stroke-width="2"/>
+    <rect x="12" y="44" width="14" height="14" rx="3" fill="#1cb854"/>
+    <rect x="28" y="44" width="14" height="14" rx="3" fill="#1cb854"/>
+    <rect x="28" y="28" width="14" height="14" rx="3" fill="#23cc5f"/>
+    <rect x="44" y="28" width="16" height="14" rx="4" fill="#2ee56e"/>
+    <circle cx="54" cy="32" r="2" fill="#0d131a"/>
+    <circle cx="54" cy="38" r="2" fill="#0d131a"/>
+    <circle cx="58" cy="51" r="7" fill="#ff4757"/>
+    <text x="96" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="38" font-weight="800" fill="#f0f6fc" letter-spacing="2">PHYTONS</text>
+    <text x="96" y="60" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#7f93aa" letter-spacing="1">ARCADE SNAKE EDITION · LKS 2026</text>
+  </g>
+  <g id="description">
+    <text x="260" y="212" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#c9d6e3">Kendalikan ular Phytons di arena 48x30, kumpulkan buah sebelum</text>
+    <text x="260" y="234" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#c9d6e3">kedaluwarsa, dan manfaatkan Time Rewind 5 detik saat terdesak.</text>
+  </g>
+  <g id="how-to-play" transform="translate(260, 260)">
+    <rect width="504" height="196" rx="10" fill="#0d131c" stroke="#243347" stroke-width="2"/>
+    <text x="20" y="30" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#2ee56e" letter-spacing="1.2">CARA BERMAIN</text>
+    <text x="20" y="60" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#e6edf5">1. Gerakkan ular dengan Arrow Keys atau WASD (4 petak/detik).</text>
+    <text x="20" y="88" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#e6edf5">2. Tembus tepi papan (wrap-around). Hindari menabrak tubuh sendiri.</text>
+    <text x="20" y="116" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#e6edf5">3. Buah muncul tiap 3 detik &amp; hilang dalam 5 detik (3-5 buah aktif).</text>
+    <text x="20" y="144" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#e6edf5">4. Tekan Spasi atau tombol Rewind untuk mundur hingga 5 detik.</text>
+    <text x="20" y="172" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#9fb2c7">Panjang &amp; skor awal: 6. Makan buah = +1 panjang &amp; skor.</text>
+  </g>
+  <g id="player-form" transform="translate(260, 482)">
+    <text x="0" y="18" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#e6edf5">Nama Pemain (Wajib Diisi)</text>
+    <rect x="0" y="30" width="504" height="48" rx="8" fill="#0b1017" stroke="#5d96d4" stroke-width="2"/>
+    <text x="16" y="60" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#f0f6fc">Budi_LKS26</text>
+    <rect x="108" y="42" width="2" height="24" fill="#5d96d4"/>
+    <rect x="0" y="96" width="504" height="52" rx="8" fill="#5d96d4"/>
+    <text x="252" y="129" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffffff" letter-spacing="1.5">PLAY (HOVER #5d96d4)</text>
+  </g>
+  
+</svg>
