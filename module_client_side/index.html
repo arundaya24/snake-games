@@ -13,7 +13,6 @@
 </head>
 <body>
   <main class="arcade-viewport">
-    <!-- Halaman Instruksi Awal -->
     <section
       id="instructions-screen"
       class="instructions-card"
@@ -24,8 +23,8 @@
           src="assets/images/phytons-icon.svg"
           alt="Ikon Game Phytons"
           class="brand-icon"
-          width="72"
-          height="72"
+          width="68"
+          height="68"
         />
         <div class="brand-text">
           <h1 id="game-title" class="game-title">PHYTONS</h1>
@@ -35,7 +34,7 @@
 
       <p class="game-description">
         Kendalikan ular <strong>Phytons</strong> melintasi arena 48 × 30 petak,
-        kumpulkan makanan sebelum kedaluwarsa, dan gunakan fitur
+        kumpulkan makanan sebelum kedaluwarsa, dan manfaatkan
         <strong>Time Rewind 5 detik</strong> untuk membalikkan keadaan.
       </p>
 
@@ -43,17 +42,16 @@
         <h2 id="rules-heading" class="rules-heading">CARA BERMAIN</h2>
         <ul class="rules-list">
           <li>
-            <strong>Kendali:</strong> Gunakan tombol <kbd>Arrow Keys</kbd> atau
-            <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> (kecepatan 4 petak/detik, tidak bisa berbalik 180° langsung).
+            <strong>Kendali:</strong> <kbd>Arrow Keys</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (dilarang berbalik 180° langsung). Tekan <kbd>P</kbd> untuk Pause/Resume.
           </li>
           <li>
-            <strong>Arena Wrap-Around:</strong> Ular dapat menembus tepi papan dan muncul di sisi berlawanan. Game Over jika menabrak tubuh sendiri.
+            <strong>Arena Wrap-Around:</strong> Ular menembus tepi papan ke sisi berlawanan. Game Over jika menabrak tubuh sendiri.
           </li>
           <li>
-            <strong>Sistem Makanan:</strong> Panjang &amp; skor awal adalah <strong>6</strong>. Makanan muncul tiap 3 detik, hilang setelah 5 detik (selalu 3–5 buah di papan). Makan = panjang &amp; skor +1.
+            <strong>Sistem Makanan:</strong> Panjang &amp; skor awal <strong>6</strong>. Buah muncul tiap 3 detik &amp; hilang dalam 5 detik (selalu 3–5 buah). Makan = +1 panjang &amp; skor.
           </li>
           <li>
-            <strong>Time Rewind:</strong> Tekan <kbd>Spasi</kbd> atau tombol <strong>Rewind</strong> kapan saja untuk memundurkan state permainan hingga 5 detik.
+            <strong>Time Rewind:</strong> Tekan <kbd>Spasi</kbd> atau tombol <strong>Rewind</strong> kapan saja untuk memundurkan state hingga 5 detik.
           </li>
         </ul>
       </section>
@@ -76,9 +74,37 @@
             aria-describedby="player-name-hint"
           />
           <p id="player-name-hint" class="form-hint">
-            Wajib diisi untuk mengaktifkan tombol Play. High Score tersimpan: <strong id="menu-highscore">6</strong>.
+            Wajib diisi untuk mengaktifkan tombol Play. High Score tersimpan: <strong id="menu-highscore">0</strong>.
           </p>
         </div>
+
+        <fieldset class="difficulty-fieldset">
+          <legend class="form-label">Tingkat Kesulitan</legend>
+          <div class="difficulty-group" role="radiogroup" aria-label="Pilih tingkat kesulitan">
+            <label class="difficulty-option">
+              <input type="radio" name="difficulty" value="easy" />
+              <span class="difficulty-pill">
+                <strong>Easy</strong>
+                <small>2.5 petak/dtk</small>
+              </span>
+            </label>
+            <label class="difficulty-option">
+              <input type="radio" name="difficulty" value="normal" checked />
+              <span class="difficulty-pill">
+                <strong>Normal</strong>
+                <small>4 petak/dtk</small>
+              </span>
+            </label>
+            <label class="difficulty-option">
+              <input type="radio" name="difficulty" value="hard" />
+              <span class="difficulty-pill">
+                <strong>Hard</strong>
+                <small>7 petak/dtk</small>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
         <button id="play-btn" type="submit" class="btn btn-primary btn-block" disabled>
           Play
         </button>
@@ -98,11 +124,12 @@
             src="assets/images/phytons-icon.svg"
             alt=""
             class="hud-icon"
-            width="28"
-            height="28"
+            width="26"
+            height="26"
             aria-hidden="true"
           />
           <span class="hud-title">PHYTONS</span>
+          <span id="hud-mode" class="hud-mode-badge">NORMAL</span>
         </div>
 
         <div class="hud-stats">
@@ -124,15 +151,26 @@
           </div>
         </div>
 
-        <button
-          id="mute-btn"
-          type="button"
-          class="btn btn-compact"
-          aria-pressed="false"
-          aria-label="Matikan atau nyalakan suara"
-        >
-          SFX: ON
-        </button>
+        <div class="hud-actions">
+          <button
+            id="pause-btn"
+            type="button"
+            class="btn btn-compact"
+            aria-pressed="false"
+            aria-label="Jeda atau lanjutkan permainan"
+          >
+            Pause (P)
+          </button>
+          <button
+            id="mute-btn"
+            type="button"
+            class="btn btn-compact"
+            aria-pressed="false"
+            aria-label="Matikan atau nyalakan efek suara"
+          >
+            SFX: ON
+          </button>
+        </div>
       </header>
 
       <div class="board-stage">
@@ -148,37 +186,70 @@
           MODE REWIND · PRATINJAU <span id="rewind-banner-time">-1s</span>
         </div>
 
+        <!-- Overlay Pause -->
+        <div
+          id="paused-overlay"
+          class="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="paused-title"
+          hidden
+        >
+          <div class="modal-card paused-card">
+            <h2 id="paused-title" class="modal-title paused-title">PAUSED</h2>
+            <p class="modal-subtitle">
+              Permainan dijeda. Seluruh timer dan posisi ular dibekukan sementara.
+            </p>
+            <div class="modal-actions">
+              <button id="resume-btn" type="button" class="btn btn-primary">
+                Resume (P)
+              </button>
+              <button id="pause-menu-btn" type="button" class="btn btn-secondary">
+                Main Menu
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- Layar Game Over -->
         <div
           id="gameover-overlay"
-          class="gameover-overlay"
+          class="modal-overlay"
           role="dialog"
           aria-modal="true"
           aria-labelledby="gameover-title"
           hidden
         >
-          <div class="gameover-card">
-            <h2 id="gameover-title" class="gameover-title">GAME OVER</h2>
-            <p id="gameover-reason" class="gameover-reason">
+          <div class="modal-card gameover-card">
+            <h2 id="gameover-title" class="modal-title gameover-title">GAME OVER</h2>
+            <p id="gameover-reason" class="modal-subtitle">
               Kepala ular menabrak tubuhnya sendiri.
             </p>
 
-            <div class="gameover-summary">
-              <div class="summary-row">
-                <span>Nama Pemain</span>
-                <strong id="go-player">-</strong>
+            <div class="gameover-stats-grid">
+              <div class="stat-tile">
+                <span class="tile-label">Nama Pemain</span>
+                <strong id="go-player" class="tile-val">-</strong>
               </div>
-              <div class="summary-row">
-                <span>Skor Akhir</span>
-                <strong id="go-score" class="stat-accent">6</strong>
+              <div class="stat-tile">
+                <span class="tile-label">Final Score</span>
+                <strong id="go-score" class="tile-val stat-accent">6</strong>
               </div>
-              <div class="summary-row">
-                <span>Skor Tertinggi</span>
-                <strong id="go-highscore" class="stat-green">6</strong>
+              <div class="stat-tile">
+                <span class="tile-label">Highest Score</span>
+                <strong id="go-highscore" class="tile-val stat-green">6</strong>
               </div>
-              <div class="summary-row">
-                <span>Elapsed Time</span>
-                <strong id="go-time" class="stat-mono">00:00</strong>
+              <div class="stat-tile">
+                <span class="tile-label">Total Food Eaten</span>
+                <strong id="go-food-eaten" class="tile-val">0</strong>
+              </div>
+              <div class="stat-tile">
+                <span class="tile-label">Survival Time</span>
+                <strong id="go-time" class="tile-val stat-mono">00:00</strong>
+              </div>
+              <div class="stat-tile">
+                <span class="tile-label">Total Rewind Used</span>
+                <strong id="go-rewinds" class="tile-val">0</strong>
               </div>
             </div>
 
@@ -186,12 +257,12 @@
               REKOR BARU TERSIMPAN!
             </p>
 
-            <div class="gameover-actions">
+            <div class="modal-actions">
               <button id="play-again-btn" type="button" class="btn btn-primary">
                 Play Again
               </button>
               <button id="back-menu-btn" type="button" class="btn btn-secondary">
-                Instruksi
+                Main Menu
               </button>
             </div>
           </div>
@@ -202,6 +273,8 @@
         <div id="normal-controls" class="controls-row">
           <p class="controls-hint">
             Kendali: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> / <kbd>WASD</kbd>
+            <span class="sep" aria-hidden="true">|</span>
+            Pause: <kbd>P</kbd>
             <span class="sep" aria-hidden="true">|</span>
             Rewind 5 detik: <kbd>Spasi</kbd>
           </p>
@@ -216,41 +289,64 @@
         </div>
 
         <div id="rewind-controls" class="rewind-row" hidden>
-          <div class="rewind-meta">
-            <span class="rewind-label">Time Rewind:</span>
-            <strong id="rewind-offset-text" class="rewind-value">1 detik lalu</strong>
+          <div class="rewind-markers">
+            <div class="marker-pill marker-current">
+              <span class="marker-tag">SAAT INI</span>
+              <strong id="rewind-current-time" class="stat-mono">00:00</strong>
+            </div>
+            <div class="marker-pill marker-selected">
+              <span class="marker-tag">TERPILIH</span>
+              <strong id="rewind-target-time" class="stat-mono">00:00 (-1s)</strong>
+            </div>
           </div>
 
-          <div class="slider-group">
+          <div class="timeline-group">
             <label for="rewind-slider" class="sr-only">
               Pilih takik mundur waktu 0 sampai 5 detik
             </label>
-            <input
-              id="rewind-slider"
-              class="rewind-slider"
-              type="range"
-              min="0"
-              max="5"
-              step="1"
-              value="1"
-              aria-valuemin="0"
-              aria-valuemax="5"
-              aria-valuenow="1"
-              aria-valuetext="Mundur 1 detik"
-            />
-            <div class="slider-ticks" aria-hidden="true">
-              <span>0s</span>
-              <span>-1s</span>
-              <span>-2s</span>
-              <span>-3s</span>
-              <span>-4s</span>
-              <span>-5s</span>
+            <div class="timeline-bar-wrap">
+              <div class="timeline-track-bg" aria-hidden="true">
+                <div id="rewind-timeline-fill" class="timeline-track-fill"></div>
+              </div>
+              <input
+                id="rewind-slider"
+                class="rewind-slider"
+                type="range"
+                min="0"
+                max="5"
+                step="1"
+                value="1"
+                aria-valuemin="0"
+                aria-valuemax="5"
+                aria-valuenow="1"
+                aria-valuetext="Mundur 1 detik"
+              />
+            </div>
+            <div class="slider-ticks" role="group" aria-label="Takik timeline rewind 1 sampai 5 detik">
+              <button type="button" class="tick-notch" data-notch="0" tabindex="-1">
+                <span class="tick-dot"></span><span>0s</span>
+              </button>
+              <button type="button" class="tick-notch" data-notch="1" tabindex="-1">
+                <span class="tick-dot"></span><span>-1s</span>
+              </button>
+              <button type="button" class="tick-notch" data-notch="2" tabindex="-1">
+                <span class="tick-dot"></span><span>-2s</span>
+              </button>
+              <button type="button" class="tick-notch" data-notch="3" tabindex="-1">
+                <span class="tick-dot"></span><span>-3s</span>
+              </button>
+              <button type="button" class="tick-notch" data-notch="4" tabindex="-1">
+                <span class="tick-dot"></span><span>-4s</span>
+              </button>
+              <button type="button" class="tick-notch" data-notch="5" tabindex="-1">
+                <span class="tick-dot"></span><span>-5s</span>
+              </button>
             </div>
           </div>
 
           <div class="rewind-actions">
-            <button id="apply-rewind-btn" type="button" class="btn btn-primary">
-              Lanjutkan
+            <button id="confirm-rewind-btn" type="button" class="btn btn-primary">
+              Confirm Rewind
             </button>
             <button id="cancel-rewind-btn" type="button" class="btn btn-secondary">
               Cancel Rewind

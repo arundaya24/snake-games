@@ -7,8 +7,12 @@
   const GRID_COLS = BOARD_WIDTH / CELL_SIZE; // 48
   const GRID_ROWS = BOARD_HEIGHT / CELL_SIZE; // 30
   const INITIAL_SNAKE_LENGTH = 6;
-  const SPEED_CELLS_PER_SEC = 4;
-  const STEP_INTERVAL = 1 / SPEED_CELLS_PER_SEC; // 0.25s per petak
+
+  const DIFFICULTY_CONFIG = {
+    easy: { label: "EASY", speed: 2.5 },
+    normal: { label: "NORMAL", speed: 4 }, // Standar wajib LKS: 4 petak/detik
+    hard: { label: "HARD", speed: 7 },
+  };
 
   const DIR_MAP = {
     ArrowUp: { dx: 0, dy: -1 },
@@ -32,13 +36,16 @@
   const gameScreen = document.getElementById("game-screen");
   const startForm = document.getElementById("start-form");
   const playerNameInput = document.getElementById("player-name");
+  const difficultyInputs = document.querySelectorAll('input[name="difficulty"]');
   const playBtn = document.getElementById("play-btn");
   const menuHighScoreEl = document.getElementById("menu-highscore");
 
+  const hudModeEl = document.getElementById("hud-mode");
   const hudPlayerEl = document.getElementById("hud-player");
   const hudScoreEl = document.getElementById("hud-score");
   const hudTimeEl = document.getElementById("hud-time");
   const hudHighScoreEl = document.getElementById("hud-highscore");
+  const pauseBtn = document.getElementById("pause-btn");
   const muteBtn = document.getElementById("mute-btn");
 
   const boardStage = document.querySelector(".board-stage");
@@ -48,29 +55,39 @@
   const rewindBanner = document.getElementById("rewind-banner");
   const rewindBannerTime = document.getElementById("rewind-banner-time");
 
+  const pausedOverlay = document.getElementById("paused-overlay");
+  const resumeBtn = document.getElementById("resume-btn");
+  const pauseMenuBtn = document.getElementById("pause-menu-btn");
+
   const normalControls = document.getElementById("normal-controls");
   const rewindBtn = document.getElementById("rewind-btn");
   const rewindControls = document.getElementById("rewind-controls");
   const rewindSlider = document.getElementById("rewind-slider");
-  const rewindOffsetText = document.getElementById("rewind-offset-text");
-  const applyRewindBtn = document.getElementById("apply-rewind-btn");
+  const rewindCurrentTimeEl = document.getElementById("rewind-current-time");
+  const rewindTargetTimeEl = document.getElementById("rewind-target-time");
+  const rewindTimelineFill = document.getElementById("rewind-timeline-fill");
+  const tickNotchButtons = document.querySelectorAll(".tick-notch");
+  const confirmRewindBtn = document.getElementById("confirm-rewind-btn");
   const cancelRewindBtn = document.getElementById("cancel-rewind-btn");
 
   const gameOverOverlay = document.getElementById("gameover-overlay");
   const goPlayerEl = document.getElementById("go-player");
   const goScoreEl = document.getElementById("go-score");
   const goHighScoreEl = document.getElementById("go-highscore");
+  const goFoodEatenEl = document.getElementById("go-food-eaten");
   const goTimeEl = document.getElementById("go-time");
+  const goRewindsEl = document.getElementById("go-rewinds");
   const goNewRecordEl = document.getElementById("go-new-record");
   const playAgainBtn = document.getElementById("play-again-btn");
   const backMenuBtn = document.getElementById("back-menu-btn");
   const srAnnouncer = document.getElementById("sr-announcer");
 
-  // Audio SFX
+  // Preloaded local Audio SFX pool (anti-lag, tanpa alokasi baru saat loop)
   const sounds = {
     start: new Audio("assets/audio/start.wav"),
     eat: new Audio("assets/audio/eat.wav"),
     rewind: new Audio("assets/audio/rewind.wav"),
+    rewindCancel: new Audio("assets/audio/rewind_cancel.wav"),
     gameover: new Audio("assets/audio/gameover.wav"),
   };
 
@@ -78,18 +95,30 @@
     audio.preload = "auto";
   });
 
+  let hasUserInteracted = false;
+  function markUserInteraction() {
+    hasUserInteracted = true;
+  }
+  document.addEventListener("pointerdown", markUserInteraction, { once: true, capture: true });
+  document.addEventListener("keydown", markUserInteraction, { once: true, capture: true });
+
   // Managers
   const storage = global.PhytonsStorage;
   const foodManager = new global.PhytonsFood.FoodManager(GRID_COLS, GRID_ROWS);
   const rewindManager = new global.PhytonsRewind.RewindManager();
 
   // Game State
-  let gameState = "MENU"; // MENU | PLAYING | REWIND | GAMEOVER
+  let gameState = "MENU"; // MENU | PLAYING | PAUSED | REWIND | GAMEOVER
   let playerName = "";
+  let difficulty = storage.getDifficulty();
+  let stepInterval = 1 / DIFFICULTY_CONFIG[difficulty].speed;
+
   let snake = [];
   let direction = { dx: 1, dy: 0 };
   let directionQueue = [];
   let score = INITIAL_SNAKE_LENGTH;
+  let foodEaten = 0;
+  let rewindsUsed = 0;
   let highScore = storage.getHighScore();
   let roundBaselineHighScore = highScore;
   let elapsedTime = 0;
@@ -107,17 +136,18 @@
   }
 
   function playSfx(name) {
-    if (muted) return;
+    if (muted || !hasUserInteracted) return;
     const base = sounds[name];
     if (!base) return;
     try {
+      base.pause();
       base.currentTime = 0;
-      const p = base.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {});
+      const playPromise = base.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
       }
     } catch (_err) {
-      // Abaikan jika browser memblokir autoplay audio
+      // Abaikan jika browser memblokir playback
     }
   }
 
@@ -128,9 +158,29 @@
     return `${mins}:${secs}`;
   }
 
+  function getSelectedDifficulty() {
+    for (const radio of difficultyInputs) {
+      if (radio.checked) return radio.value;
+    }
+    return "normal";
+  }
+
+  function applyDifficulty(mode) {
+    const validMode = DIFFICULTY_CONFIG[mode] ? mode : "normal";
+    difficulty = validMode;
+    stepInterval = 1 / DIFFICULTY_CONFIG[validMode].speed;
+    storage.saveDifficulty(validMode);
+    for (const radio of difficultyInputs) {
+      radio.checked = radio.value === validMode;
+    }
+    if (hudModeEl) {
+      hudModeEl.textContent = DIFFICULTY_CONFIG[validMode].label;
+    }
+  }
+
   function createInitialSnake() {
     const centerRow = Math.floor(GRID_ROWS / 2); // 15
-    const headX = Math.floor(GRID_COLS / 2) + 2; // 26 -> rentang x: 21..26 (21 kiri, 6 ular, 21 kanan)
+    const headX = Math.floor(GRID_COLS / 2) + 2; // 26 -> rentang x: 21..26
     const segments = [];
     for (let i = 0; i < INITIAL_SNAKE_LENGTH; i++) {
       segments.push({ x: headX - i, y: centerRow });
@@ -144,6 +194,7 @@
       direction: { dx: direction.dx, dy: direction.dy },
       directionQueue: directionQueue.map((d) => ({ dx: d.dx, dy: d.dy })),
       score,
+      foodEaten,
       elapsedTime,
       moveAccumulator,
       foodState: foodManager.getSnapshot(),
@@ -158,6 +209,7 @@
       dy: d.dy,
     }));
     score = snapshot.score;
+    foodEaten = Number(snapshot.foodEaten) || Math.max(0, score - INITIAL_SNAKE_LENGTH);
     elapsedTime = snapshot.elapsedTime;
     moveAccumulator = snapshot.moveAccumulator;
     foodManager.restoreSnapshot(snapshot.foodState);
@@ -176,22 +228,33 @@
     muteBtn.setAttribute("aria-pressed", String(muted));
   }
 
+  function updatePauseUI() {
+    const isPaused = gameState === "PAUSED";
+    pauseBtn.textContent = isPaused ? "Resume (P)" : "Pause (P)";
+    pauseBtn.setAttribute("aria-pressed", String(isPaused));
+    pauseBtn.disabled = gameState === "REWIND" || gameState === "GAMEOVER";
+  }
+
   function syncPlayButtonState() {
     const valid = playerNameInput.value.trim().length > 0;
     playBtn.disabled = !valid;
   }
 
   function startNewGame() {
+    hasUserInteracted = true;
     const rawName = playerNameInput.value.trim();
     if (!rawName) return;
 
     playerName = rawName;
     storage.saveLastPlayer(playerName);
+    applyDifficulty(getSelectedDifficulty());
 
     snake = createInitialSnake();
     direction = { dx: 1, dy: 0 };
     directionQueue = [];
     score = INITIAL_SNAKE_LENGTH;
+    foodEaten = 0;
+    rewindsUsed = 0;
     elapsedTime = 0;
     moveAccumulator = 0;
 
@@ -208,18 +271,38 @@
     gameState = "PLAYING";
     instructionsScreen.hidden = true;
     gameScreen.hidden = false;
+    pausedOverlay.hidden = true;
     gameOverOverlay.hidden = true;
     rewindControls.hidden = true;
     normalControls.hidden = false;
     rewindBanner.hidden = true;
-    boardStage.classList.remove("is-rewinding");
+    boardStage.classList.remove("is-rewinding", "is-paused");
 
     updateHud();
+    updatePauseUI();
     render();
     playSfx("start");
-    announce(`Permainan dimulai untuk ${playerName}. Panjang awal 6.`);
+    announce(`Permainan dimulai untuk ${playerName} pada mode ${DIFFICULTY_CONFIG[difficulty].label}.`);
 
     startLoop();
+  }
+
+  function returnToMainMenu() {
+    stopLoop();
+    gameState = "MENU";
+    pausedOverlay.hidden = true;
+    gameOverOverlay.hidden = true;
+    rewindControls.hidden = true;
+    normalControls.hidden = false;
+    rewindBanner.hidden = true;
+    boardStage.classList.remove("is-rewinding", "is-paused");
+
+    gameScreen.hidden = true;
+    instructionsScreen.hidden = false;
+    menuHighScoreEl.textContent = String(storage.getHighScore());
+    syncPlayButtonState();
+    playerNameInput.focus();
+    announce("Kembali ke menu utama dan halaman instruksi.");
   }
 
   function startLoop() {
@@ -254,8 +337,8 @@
     foodManager.update(dt, snake);
 
     moveAccumulator += dt;
-    while (moveAccumulator >= STEP_INTERVAL) {
-      moveAccumulator -= STEP_INTERVAL;
+    while (moveAccumulator >= stepInterval) {
+      moveAccumulator -= stepInterval;
       advanceSnakeOneCell();
       if (gameState !== "PLAYING") {
         return;
@@ -290,6 +373,7 @@
 
     if (willEat) {
       foodManager.consumeAt(nextX, nextY, snake);
+      foodEaten += 1;
       score = snake.length;
       if (score > highScore) {
         highScore = score;
@@ -304,6 +388,34 @@
     updateHud();
   }
 
+  // Pause & Resume System
+  function pauseGame() {
+    if (gameState !== "PLAYING") return;
+    stopLoop();
+    gameState = "PAUSED";
+    pausedOverlay.hidden = false;
+    boardStage.classList.add("is-paused");
+    updatePauseUI();
+    resumeBtn.focus();
+    announce("Permainan dijeda.");
+  }
+
+  function resumeGame() {
+    if (gameState !== "PAUSED") return;
+    pausedOverlay.hidden = true;
+    boardStage.classList.remove("is-paused");
+    gameState = "PLAYING";
+    updatePauseUI();
+    render();
+    announce("Permainan dilanjutkan.");
+    startLoop();
+  }
+
+  function togglePause() {
+    if (gameState === "PLAYING") pauseGame();
+    else if (gameState === "PAUSED") resumeGame();
+  }
+
   function triggerGameOver() {
     gameState = "GAMEOVER";
     stopLoop();
@@ -312,23 +424,34 @@
     if (score > highScore) {
       highScore = score;
     }
-    storage.saveHighScore(highScore, playerName);
+
+    storage.saveSessionStats({
+      playerName,
+      finalScore: score,
+      foodEaten,
+      survivalTime: elapsedTime,
+      rewindsUsed,
+      difficulty,
+    });
 
     goPlayerEl.textContent = playerName;
     goScoreEl.textContent = String(score);
     goHighScoreEl.textContent = String(highScore);
+    goFoodEatenEl.textContent = String(foodEaten);
     goTimeEl.textContent = formatTime(elapsedTime);
+    goRewindsEl.textContent = String(rewindsUsed);
     goNewRecordEl.hidden = !isNewRecord;
 
     gameOverOverlay.hidden = false;
     updateHud();
+    updatePauseUI();
     render();
     playSfx("gameover");
     announce(`Game Over. Skor akhir ${score}. Skor tertinggi ${highScore}.`);
     playAgainBtn.focus();
   }
 
-  // Rewind Mode Controls
+  // Advanced Rewind Timeline Controls
   function enterRewindMode() {
     if (gameState !== "PLAYING") return;
 
@@ -341,52 +464,58 @@
     const maxAvailable = rewindManager.getMaxAvailableSeconds();
     const initialNotch = maxAvailable >= 1 ? 1 : 0;
 
+    rewindCurrentTimeEl.textContent = formatTime(currentSnap.elapsedTime);
     rewindSlider.value = String(initialNotch);
     normalControls.hidden = true;
     rewindControls.hidden = false;
     rewindBanner.hidden = false;
     boardStage.classList.add("is-rewinding");
+    updatePauseUI();
 
+    playSfx("rewind");
     previewRewindNotch(initialNotch);
     rewindSlider.focus();
-    announce("Mode Time Rewind aktif. Gunakan slider 0 sampai 5 detik.");
+    announce("Mode Time Rewind aktif. Pilih takik 0 sampai 5 detik.");
   }
 
   function previewRewindNotch(notchValue) {
     if (gameState !== "REWIND") return;
 
-    const { snapshot, actualOffset } = rewindManager.getSnapshotAtOffset(notchValue);
+    const notch = Math.max(0, Math.min(5, Number(notchValue) || 0));
+    const { snapshot, actualOffset } = rewindManager.getSnapshotAtOffset(notch);
     if (!snapshot) return;
 
     activePreviewSnapshot = snapshot;
 
     const roundedActual = Math.round(actualOffset * 10) / 10;
-    if (Number(notchValue) === 0 || roundedActual === 0) {
-      rewindOffsetText.textContent = "Sekarang (0s)";
-      rewindBannerTime.textContent = "0s";
-    } else {
-      const labelSec =
-        Math.abs(roundedActual - Number(notchValue)) < 0.2
-          ? `${notchValue} detik lalu`
-          : `${roundedActual.toFixed(1)}s lalu (awal)`;
-      rewindOffsetText.textContent = labelSec;
-      rewindBannerTime.textContent = `-${roundedActual.toFixed(1)}s`;
+    const targetTimeStr = formatTime(snapshot.elapsedTime);
+    const offsetStr = roundedActual === 0 ? "0s" : `-${roundedActual.toFixed(1)}s`;
+
+    rewindTargetTimeEl.textContent = `${targetTimeStr} (${offsetStr})`;
+    rewindBannerTime.textContent = offsetStr;
+    rewindTimelineFill.style.width = `${(notch / 5) * 100}%`;
+
+    for (const btn of tickNotchButtons) {
+      btn.classList.toggle("is-active", Number(btn.dataset.notch) === notch);
     }
 
-    rewindSlider.setAttribute("aria-valuenow", String(notchValue));
-    rewindSlider.setAttribute("aria-valuetext", `Mundur ${notchValue} detik`);
+    rewindSlider.setAttribute("aria-valuenow", String(notch));
+    rewindSlider.setAttribute(
+      "aria-valuetext",
+      `Mundur ${notch} detik ke waktu ${targetTimeStr}`
+    );
 
-    // Render pratinjau langsung dari snapshot terpilih tanpa merusak preRewindSnapshot
     applySnapshot(snapshot);
     render(true);
   }
 
-  function applyRewindMode() {
+  function confirmRewindMode() {
     if (gameState !== "REWIND") return;
 
     const chosen = activePreviewSnapshot || rewindManager.preRewindSnapshot;
     const restored = rewindManager.confirmRewind(chosen);
     applySnapshot(restored);
+    rewindsUsed += 1;
 
     activePreviewSnapshot = null;
     rewindControls.hidden = true;
@@ -395,8 +524,9 @@
     boardStage.classList.remove("is-rewinding");
 
     gameState = "PLAYING";
+    updatePauseUI();
     playSfx("rewind");
-    announce(`Rewind diterapkan. Permainan dilanjutkan pada waktu ${formatTime(elapsedTime)}.`);
+    announce(`Rewind dikonfirmasi ke waktu ${formatTime(elapsedTime)}.`);
     render();
     startLoop();
   }
@@ -416,7 +546,9 @@
     boardStage.classList.remove("is-rewinding");
 
     gameState = "PLAYING";
-    announce("Rewind dibatalkan. Permainan dilanjutkan.");
+    updatePauseUI();
+    playSfx("rewindCancel");
+    announce("Rewind dibatalkan. Permainan dilanjutkan dari posisi sebelum Rewind.");
     render();
     startLoop();
   }
@@ -446,7 +578,7 @@
     ctx.fillStyle = "#0f151f";
     ctx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
 
-    // Subtle 48x30 grid lines (20x20 px)
+    // Grid 48x30 (20x20 px)
     ctx.strokeStyle = "#16202e";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -462,12 +594,10 @@
     }
     ctx.stroke();
 
-    // Render Foods with 5-second expiration ring
     for (const food of foodManager.foods) {
       drawFood(food);
     }
 
-    // Render Snake (tail to head so head draws on top)
     for (let i = snake.length - 1; i >= 0; i--) {
       drawSnakeSegment(snake[i], i);
     }
@@ -484,27 +614,18 @@
     const palette = FOOD_PALETTE[food.kind] || FOOD_PALETTE.apple;
     const ratio = Math.max(0, Math.min(1, food.ttl / food.maxTtl));
 
-    // Expiration countdown ring
     ctx.beginPath();
-    ctx.arc(
-      cx,
-      cy,
-      8.5,
-      -Math.PI / 2,
-      -Math.PI / 2 + Math.PI * 2 * ratio
-    );
+    ctx.arc(cx, cy, 8.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
     ctx.strokeStyle = food.ttl <= 1.5 ? "#ffffff" : palette.ring;
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Pulse subtly when close to expiring
     const radius = food.ttl <= 1.2 ? 5.6 + Math.sin(food.ttl * 18) * 0.7 : 6.2;
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.fillStyle = palette.fill;
     ctx.fill();
 
-    // Specular highlight
     ctx.beginPath();
     ctx.arc(cx - 2, cy - 2, 1.8, 0, Math.PI * 2);
     ctx.fillStyle = palette.highlight;
@@ -521,7 +642,6 @@
       drawRoundedRect(x, y, size, size, 5);
       ctx.fill();
 
-      // Eyes oriented toward direction
       ctx.fillStyle = "#0d131a";
       let e1x = x + 12;
       let e1y = y + 5;
@@ -571,12 +691,23 @@
   // Event Listeners
   playerNameInput.addEventListener("input", syncPlayButtonState);
 
+  for (const radio of difficultyInputs) {
+    radio.addEventListener("change", () => {
+      applyDifficulty(radio.value);
+    });
+  }
+
   startForm.addEventListener("submit", (e) => {
     e.preventDefault();
     startNewGame();
   });
 
+  pauseBtn.addEventListener("click", togglePause);
+  resumeBtn.addEventListener("click", resumeGame);
+  pauseMenuBtn.addEventListener("click", returnToMainMenu);
+
   muteBtn.addEventListener("click", () => {
+    hasUserInteracted = true;
     muted = !muted;
     storage.setMuted(muted);
     updateMuteUI();
@@ -588,37 +719,41 @@
     previewRewindNotch(Number(rewindSlider.value));
   });
 
-  applyRewindBtn.addEventListener("click", applyRewindMode);
+  for (const tickBtn of tickNotchButtons) {
+    tickBtn.addEventListener("click", () => {
+      const notch = Number(tickBtn.dataset.notch);
+      rewindSlider.value = String(notch);
+      previewRewindNotch(notch);
+      rewindSlider.focus();
+    });
+  }
+
+  confirmRewindBtn.addEventListener("click", confirmRewindMode);
   cancelRewindBtn.addEventListener("click", cancelRewindMode);
 
   playAgainBtn.addEventListener("click", startNewGame);
-
-  backMenuBtn.addEventListener("click", () => {
-    stopLoop();
-    gameState = "MENU";
-    gameOverOverlay.hidden = true;
-    gameScreen.hidden = true;
-    instructionsScreen.hidden = false;
-    menuHighScoreEl.textContent = String(storage.getHighScore());
-    syncPlayButtonState();
-    playerNameInput.focus();
-  });
+  backMenuBtn.addEventListener("click", returnToMainMenu);
 
   document.addEventListener("keydown", (e) => {
     if (gameState === "MENU") return;
 
+    if (e.code === "KeyP" && (gameState === "PLAYING" || gameState === "PAUSED")) {
+      e.preventDefault();
+      togglePause();
+      return;
+    }
+
     if (e.code === "Space") {
-      // Biarkan tombol yang sedang fokus merespons Spasi secara native kecuali tombol Rewind
       const activeEl = document.activeElement;
       if (gameState === "PLAYING") {
         e.preventDefault();
         enterRewindMode();
       } else if (
         gameState === "REWIND" &&
-        (!activeEl || activeEl.tagName !== "BUTTON")
+        (!activeEl || activeEl !== cancelRewindBtn)
       ) {
         e.preventDefault();
-        applyRewindMode();
+        confirmRewindMode();
       }
       return;
     }
@@ -629,7 +764,7 @@
         cancelRewindMode();
       } else if (e.code === "Enter" && document.activeElement === rewindSlider) {
         e.preventDefault();
-        applyRewindMode();
+        confirmRewindMode();
       }
       return;
     }
@@ -643,14 +778,9 @@
     }
   });
 
-  // Initial Setup
   function init() {
     menuHighScoreEl.textContent = String(highScore);
-    const savedName = storage.getLastPlayer();
-    if (savedName) {
-      // Jangan pre-fill otomatis? Tunggu: halaman instruksi awal harus disabled saat input kosong!
-      // Biarkan kosong agar validasi awal selalu teruji saat halaman dibuka pertama kali.
-    }
+    applyDifficulty(difficulty);
     updateMuteUI();
     syncPlayButtonState();
     playerNameInput.focus();
@@ -662,9 +792,16 @@
     getState: () => ({
       gameState,
       playerName,
+      difficulty,
+      speedCellsPerSec: DIFFICULTY_CONFIG[difficulty].speed,
+      stepInterval,
       score,
       highScore,
+      foodEaten,
+      rewindsUsed,
       elapsedTime,
+      muted,
+      hasUserInteracted,
       snake: snake.map((s) => ({ ...s })),
       direction: { ...direction },
       foods: foodManager.foods.map((f) => ({ ...f })),

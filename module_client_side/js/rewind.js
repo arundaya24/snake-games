@@ -12,6 +12,7 @@
       direction: { dx: snap.direction.dx, dy: snap.direction.dy },
       directionQueue: (snap.directionQueue || []).map((d) => ({ dx: d.dx, dy: d.dy })),
       score: snap.score,
+      foodEaten: Number(snap.foodEaten) || 0,
       elapsedTime: snap.elapsedTime,
       moveAccumulator: snap.moveAccumulator,
       foodState: {
@@ -106,7 +107,9 @@
     confirmRewind(chosenSnapshot) {
       const target = cloneSnapshot(chosenSnapshot);
       // Pangkas riwayat masa depan setelah titik rewind agar timeline tetap konsisten
-      this.snapshots = this.snapshots.filter((s) => s.elapsedTime <= target.elapsedTime);
+      this.snapshots = this.snapshots.filter(
+        (s) => s.elapsedTime <= target.elapsedTime + 0.0005
+      );
       if (
         this.snapshots.length === 0 ||
         Math.abs(this.snapshots[this.snapshots.length - 1].elapsedTime - target.elapsedTime) > 0.001
