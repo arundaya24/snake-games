@@ -38,6 +38,7 @@
   const playerNameInput = document.getElementById("player-name");
   const difficultyInputs = document.querySelectorAll('input[name="difficulty"]');
   const playBtn = document.getElementById("play-btn");
+  const resetDataBtn = document.getElementById("reset-data-btn");
   const menuHighScoreEl = document.getElementById("menu-highscore");
 
   const hudModeEl = document.getElementById("hud-mode");
@@ -700,6 +701,30 @@
   startForm.addEventListener("submit", (e) => {
     e.preventDefault();
     startNewGame();
+  });
+
+  resetDataBtn.addEventListener("click", () => {
+    const confirmed = global.confirm(
+      "Reset seluruh data tersimpan (High Score, statistik sesi, nama terakhir, dan pengaturan)?"
+    );
+    if (!confirmed) return;
+
+    storage.resetAll();
+    highScore = 0;
+    roundBaselineHighScore = 0;
+    score = INITIAL_SNAKE_LENGTH;
+    foodEaten = 0;
+    rewindsUsed = 0;
+    muted = false;
+    playerName = "";
+    playerNameInput.value = "";
+    menuHighScoreEl.textContent = "0";
+
+    applyDifficulty("normal");
+    updateMuteUI();
+    syncPlayButtonState();
+    playerNameInput.focus();
+    announce("Seluruh data High Score dan statistik permainan telah direset.");
   });
 
   pauseBtn.addEventListener("click", togglePause);

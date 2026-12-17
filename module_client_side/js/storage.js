@@ -147,6 +147,15 @@
     safeWrite(data);
   }
 
+  function resetAll() {
+    try {
+      global.localStorage.removeItem(STORAGE_KEY);
+      return true;
+    } catch (_err) {
+      return false;
+    }
+  }
+
   global.PhytonsStorage = {
     STORAGE_KEY,
     loadState: safeRead,
@@ -160,5 +169,6 @@
     saveDifficulty,
     getMuted,
     setMuted,
+    resetAll,
   };
 })(window);
